@@ -36,6 +36,32 @@ class SubKegiatan extends Model
         return $this->belongsTo(Kegiatan::class, 'id_kegiatan', 'id_kegiatan');
     }
 
+    /**
+     * Get the calendar years spanned by this sub-activity's start and end dates.
+     *
+     * @return string[]
+     */
+    public function getCoveredYears(?string $fallbackYear = null): array
+    {
+        $startYear = $this->tanggal_mulai?->year;
+        $endYear = $this->tanggal_selesai?->year;
+
+        if ($startYear && $endYear) {
+            return array_map(
+                'strval',
+                range(min($startYear, $endYear), max($startYear, $endYear))
+            );
+        }
+
+        if ($startYear || $endYear) {
+            return [(string) ($startYear ?? $endYear)];
+        }
+
+        return $fallbackYear !== null && $fallbackYear !== ''
+            ? [(string) $fallbackYear]
+            : [];
+    }
+
     public function penugasans() {
         return $this->hasMany(Penugasan::class, 'id_sub_kegiatan', 'id_sub_kegiatan');
     }

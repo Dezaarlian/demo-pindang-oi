@@ -4,48 +4,74 @@
     <x-common.page-breadcrumb pageTitle="{{ $title }}" />
 
     @php
-        $years = $kegiatans->pluck('tahun_kegiatan')->unique()->sort()->values();
+        $years = $kegiatans->flatMap(fn($k) => $k->getCoveredYears())->unique()->sort()->values();
         $currentYear = date('Y');
         if (!$years->contains($currentYear)) {
             $years->push($currentYear);
             $years = $years->sort()->values();
         }
     @endphp
-    <!-- Bagian Tahun -->
+    <!-- Bagian Tahun & Search -->
     <div
-        class="flex flex-col sm:flex-row items-start sm:items-center justify-between rounded-2xl border border-gray-200 bg-white p-5 lg:p-6 mb-6 gap-4 sm:gap-0 dark:border-gray-800 dark:bg-gray-900">
-        <!-- Bagian Kiri: Filter Tahun -->
-        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 w-full sm:w-auto">
-            <!-- Label -->
-            <div class="flex items-center h-10">
-                <label class="text-sm font-medium text-gray-700 whitespace-nowrap dark:text-gray-300">
-                    Tampilkan Data Tahun
-                </label>
+        class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between rounded-2xl border border-gray-200 bg-white p-5 lg:p-6 mb-6 gap-4 dark:border-gray-800 dark:bg-gray-900">
+        <!-- Bagian Kiri: Filter Tahun & Search Bar -->
+        <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4 w-full lg:w-auto">
+            <!-- Label & Dropdown Tahun -->
+            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4 w-full sm:w-auto">
+                <div class="flex items-center h-10">
+                    <label for="tahunFilter" class="text-sm font-medium text-gray-700 whitespace-nowrap dark:text-gray-300">
+                        Tampilkan Data Tahun
+                    </label>
+                </div>
+
+                <!-- Dropdown -->
+                <div x-data="{ isOptionSelected: true }" class="relative z-20 bg-transparent w-full sm:w-auto">
+                    <select id="tahunFilter"
+                        class="shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 h-10 w-full sm:w-36 appearance-none rounded-lg border border-gray-300 bg-transparent bg-none pl-4 pr-10 py-2 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-2 focus:outline-hidden dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:placeholder:text-gray-500">
+                        @foreach ($years as $yr)
+                            <option value="{{ $yr }}" {{ $yr == $currentYear ? 'selected' : '' }} class="text-gray-700 dark:text-gray-300">
+                                {{ $yr }}
+                            </option>
+                        @endforeach
+                    </select>
+                    <span
+                        class="pointer-events-none absolute top-1/2 right-3.5 z-30 -translate-y-1/2 text-gray-500 dark:text-gray-400">
+                        <svg class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none"
+                            xmlns="http://www.w3.org/2000/svg">
+                            <path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke="" stroke-width="1.5"
+                                stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </span>
+                </div>
             </div>
 
-            <!-- Dropdown -->
-            <div x-data="{ isOptionSelected: true }" class="relative z-20 bg-transparent w-full sm:w-auto">
-                <select id="tahunFilter"
-                    class="shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 h-10 w-full sm:w-36 appearance-none rounded-lg border border-gray-300 bg-transparent bg-none pl-4 pr-10 py-2 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-2 focus:outline-hidden dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:placeholder:text-gray-500">
-                    @foreach ($years as $yr)
-                        <option value="{{ $yr }}" {{ $yr == $currentYear ? 'selected' : '' }} class="text-gray-700 dark:text-gray-300">
-                            {{ $yr }}
-                        </option>
-                    @endforeach
-                </select>
-                <span
-                    class="pointer-events-none absolute top-1/2 right-3.5 z-30 -translate-y-1/2 text-gray-500 dark:text-gray-400">
-                    <svg class="stroke-current" width="16" height="16" viewBox="0 0 20 20" fill="none"
-                        xmlns="http://www.w3.org/2000/svg">
-                        <path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke="" stroke-width="1.5"
-                            stroke-linecap="round" stroke-linejoin="round" />
+            <!-- Search Bar -->
+            <div class="relative w-full sm:w-64 md:w-72">
+                <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-gray-400 dark:text-gray-500">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                     </svg>
                 </span>
+                <input
+                    type="text"
+                    id="searchKegiatanInput"
+                    placeholder="Cari kegiatan, ketua, atau sub kegiatan..."
+                    class="shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 h-10 w-full rounded-lg border border-gray-300 bg-white pl-10 pr-9 py-2 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-2 focus:outline-hidden dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:placeholder:text-gray-500" />
+                <button
+                    type="button"
+                    id="clearSearchKegiatanBtn"
+                    title="Bersihkan pencarian"
+                    class="hidden absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
             </div>
         </div>
 
         <!-- Bagian Kanan: Tombol Aksi -->
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto shrink-0">
                 <!-- Tombol Liat MPH -->
                 <button
                     class="flex items-center justify-center gap-2 rounded-full border border-gray-300
@@ -104,15 +130,34 @@
                     });
                 });
             @endphp
+            @php
+                $kegiatanYears = $kegiatan->getCoveredYears();
+                $kegiatanSearchText = mb_strtolower(trim($kegiatan->nama_rk_kegiatan . ' ' . ($kegiatan->penanggungJawab->nama_pegawai ?? '')));
+            @endphp
             <!-- CARD PER KEGIATAN dengan Accordion -->
-            <div x-data="{ openSubKegiatan: false }" data-tahun="{{ $kegiatan->tahun_kegiatan }}" class="kegiatan-card rounded-2xl border border-gray-200 bg-white overflow-hidden dark:border-gray-800 dark:bg-gray-900">
+            <div x-data="{ openSubKegiatan: false, openedBySearch: false }"
+                @tagihan-search-accordion.window="
+                    if ($event.detail.id !== '{{ $kegiatan->id_kegiatan }}') return;
+                    if ($event.detail.action === 'open' && !openSubKegiatan) {
+                        openSubKegiatan = true;
+                        openedBySearch = true;
+                    } else if ($event.detail.action === 'reset' && openedBySearch) {
+                        openSubKegiatan = false;
+                        openedBySearch = false;
+                    }
+                "
+                data-kegiatan-id="{{ $kegiatan->id_kegiatan }}"
+                data-tahun="{{ $kegiatan->tahun_kegiatan }}"
+                data-years='@json($kegiatanYears)'
+                data-search="{{ $kegiatanSearchText }}"
+                class="kegiatan-card rounded-2xl border border-gray-200 bg-white overflow-hidden dark:border-gray-800 dark:bg-gray-900">
                 <!-- HEADER CARD (Sebagai Tombol Accordion) -->
                 <div class="bg-white px-6 py-4 border-b border-gray-200 dark:bg-gray-900 dark:border-gray-700">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div class="flex-1">
                             <!-- Tombol Accordion untuk Nama Kegiatan -->
                             <button
-                                @click="openSubKegiatan = !openSubKegiatan"
+                                @click="openSubKegiatan = !openSubKegiatan; openedBySearch = false"
                                 class="flex items-center gap-3 w-full sm:w-auto text-left group">
                                 <!-- Icon Chevron -->
                                 <svg
@@ -168,7 +213,7 @@
                                                 nama_rk_kegiatan: @js($kegiatan->nama_rk_kegiatan),
                                                 tahun_kegiatan: '{{ $kegiatan->tahun_kegiatan }}',
                                                 id_penanggung_jawab: '{{ $kegiatan->id_penanggung_jawab }}',
-                                                nama_penanggung_jawab: @js($kegiatan->penanggungJawab->nama_pegawai),
+                                                nama_penanggung_jawab: @js($kegiatan->penanggungJawab->nama_pegawai ?? ''),
                                                 rk_jpt: '{{ $kegiatan->rk_jpt }}',
                                                 iki_jpt: '{{ $kegiatan->iki_jpt }}'
                                             }
@@ -292,7 +337,7 @@
 
         <!-- Empty State Container (for dynamic filtering) -->
         <div id="noKegiatanRow" class="hidden rounded-2xl border border-gray-200 bg-white p-8 text-center dark:border-gray-800 dark:bg-gray-900">
-            <p class="text-sm text-gray-500 dark:text-gray-400">Tidak ada data kegiatan untuk tahun yang dipilih.</p>
+            <p id="noKegiatanRowText" class="text-sm text-gray-500 dark:text-gray-400">Tidak ada data kegiatan untuk tahun yang dipilih.</p>
         </div>
     </div>
 
@@ -398,34 +443,118 @@
             });
         });
 
-        // Client-side year filtering for Tagihan Kerja
-        function filterKegiatanByTahun(selectedYear) {
+        // Client-side year & search filtering for Tagihan Kerja
+        function applyTagihanKerjaFilters() {
+            const selectFilter = document.getElementById('tahunFilter');
+            const searchInput = document.getElementById('searchKegiatanInput');
+            const clearBtn = document.getElementById('clearSearchKegiatanBtn');
+            const selectedYear = selectFilter ? String(selectFilter.value) : String(new Date().getFullYear());
+            const searchQuery = searchInput ? searchInput.value.trim().toLowerCase() : '';
+
+            if (clearBtn) {
+                clearBtn.classList.toggle('hidden', searchQuery.length === 0);
+            }
+
             const cards = document.querySelectorAll('.kegiatan-card');
             const noKegiatanRow = document.getElementById('noKegiatanRow');
+            const noKegiatanRowText = document.getElementById('noKegiatanRowText');
             const noKegiatanInitial = document.getElementById('noKegiatanInitial');
             let visibleCount = 0;
 
             cards.forEach(card => {
-                if (card.getAttribute('data-tahun') === selectedYear) {
+                let cardYears = [];
+                try {
+                    cardYears = JSON.parse(card.getAttribute('data-years') || '[]');
+                } catch (e) {
+                    const fallbackYear = card.getAttribute('data-tahun');
+                    cardYears = fallbackYear ? [fallbackYear] : [];
+                }
+
+                const matchesYear = cardYears.includes(selectedYear);
+                if (!matchesYear) {
+                    card.classList.add('hidden');
+                    return;
+                }
+
+                const cardSearchText = (card.getAttribute('data-search') || '').toLowerCase();
+                const cardMatchesSearch = !searchQuery || cardSearchText.includes(searchQuery);
+                const subRows = card.querySelectorAll('.sub-kegiatan-row');
+                const noSubFilteredRow = card.querySelector('.no-sub-kegiatan-filtered');
+
+                let visibleSubCount = 0;
+                let subMatchesSearchCount = 0;
+
+                subRows.forEach(row => {
+                    let rowYears = [];
+                    try {
+                        rowYears = JSON.parse(row.getAttribute('data-years') || '[]');
+                    } catch (e) {
+                        rowYears = [];
+                    }
+
+                    const rowMatchesYear = rowYears.includes(selectedYear);
+                    const rowSearchText = (row.getAttribute('data-search') || '').toLowerCase();
+                    const rowMatchesSearch = !searchQuery || rowSearchText.includes(searchQuery);
+
+                    if (rowMatchesYear && rowMatchesSearch) {
+                        subMatchesSearchCount++;
+                    }
+
+                    const shouldShowRow = rowMatchesYear && (cardMatchesSearch || rowMatchesSearch);
+                    if (shouldShowRow) {
+                        row.classList.remove('hidden');
+                        visibleSubCount++;
+                        const idxCell = row.querySelector('.sub-kegiatan-index');
+                        if (idxCell) {
+                            idxCell.textContent = visibleSubCount;
+                        }
+                    } else {
+                        row.classList.add('hidden');
+                    }
+                });
+
+                if (noSubFilteredRow) {
+                    noSubFilteredRow.classList.toggle('hidden', !(subRows.length > 0 && visibleSubCount === 0));
+                }
+
+                const shouldShowCard = !searchQuery || cardMatchesSearch || subMatchesSearchCount > 0;
+
+                if (shouldShowCard) {
                     card.classList.remove('hidden');
                     visibleCount++;
+
+                    const kegiatanId = card.getAttribute('data-kegiatan-id');
+                    if (kegiatanId) {
+                        if (searchQuery && !cardMatchesSearch && subMatchesSearchCount > 0) {
+                            window.dispatchEvent(new CustomEvent('tagihan-search-accordion', {
+                                detail: { id: kegiatanId, action: 'open' }
+                            }));
+                        } else if (!searchQuery) {
+                            window.dispatchEvent(new CustomEvent('tagihan-search-accordion', {
+                                detail: { id: kegiatanId, action: 'reset' }
+                            }));
+                        }
+                    }
                 } else {
                     card.classList.add('hidden');
                 }
             });
 
             if (noKegiatanInitial) {
-                if (visibleCount > 0) {
-                    noKegiatanInitial.classList.add('hidden');
-                } else {
-                    noKegiatanInitial.classList.remove('hidden');
-                }
+                noKegiatanInitial.classList.toggle('hidden', cards.length > 0);
             }
 
-            if (visibleCount === 0) {
-                if (noKegiatanRow) noKegiatanRow.classList.remove('hidden');
-            } else {
-                if (noKegiatanRow) noKegiatanRow.classList.add('hidden');
+            if (noKegiatanRow) {
+                if (cards.length > 0 && visibleCount === 0) {
+                    noKegiatanRow.classList.remove('hidden');
+                    if (noKegiatanRowText) {
+                        noKegiatanRowText.textContent = searchQuery
+                            ? `Tidak ada data kegiatan yang cocok dengan "${searchInput.value.trim()}" untuk tahun ${selectedYear}.`
+                            : `Tidak ada data kegiatan untuk tahun ${selectedYear}.`;
+                    }
+                } else {
+                    noKegiatanRow.classList.add('hidden');
+                }
             }
 
             // Sync with MPH modal filtering
@@ -436,12 +565,26 @@
 
         document.addEventListener('DOMContentLoaded', function() {
             const selectFilter = document.getElementById('tahunFilter');
+            const searchInput = document.getElementById('searchKegiatanInput');
+            const clearBtn = document.getElementById('clearSearchKegiatanBtn');
+
             if (selectFilter) {
-                filterKegiatanByTahun(selectFilter.value);
-                selectFilter.addEventListener('change', function() {
-                    filterKegiatanByTahun(this.value);
+                selectFilter.addEventListener('change', applyTagihanKerjaFilters);
+            }
+
+            if (searchInput) {
+                searchInput.addEventListener('input', applyTagihanKerjaFilters);
+            }
+
+            if (clearBtn && searchInput) {
+                clearBtn.addEventListener('click', function() {
+                    searchInput.value = '';
+                    applyTagihanKerjaFilters();
+                    searchInput.focus();
                 });
             }
+
+            applyTagihanKerjaFilters();
         });
     </script>
 @endsection

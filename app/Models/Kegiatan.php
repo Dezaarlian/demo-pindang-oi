@@ -48,6 +48,23 @@ class Kegiatan extends Model
         return $this->hasMany(SubKegiatan::class, 'id_kegiatan', 'id_kegiatan');
     }
 
+    /**
+     * Get the calendar years covered by this activity or any of its sub-activities.
+     *
+     * @return string[]
+     */
+    public function getCoveredYears(): array
+    {
+        $fallbackYear = $this->tahun_kegiatan ? (string) $this->tahun_kegiatan : null;
+        $years = collect($fallbackYear ? [$fallbackYear] : []);
+
+        foreach ($this->subKegiatans as $subKegiatan) {
+            $years = $years->merge($subKegiatan->getCoveredYears($fallbackYear));
+        }
+
+        return $years->filter()->unique()->sort()->values()->all();
+    }
+
     public function transfer()
     {
         return $this->hasOne(KegiatanTransfer::class, 'kegiatan_id', 'id_kegiatan');

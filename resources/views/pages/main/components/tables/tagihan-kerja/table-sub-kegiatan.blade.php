@@ -75,11 +75,16 @@
                         });
 
                         $isCkpKetuaTim = $ckpSelesai100Persen || $subKegiatan->ckpBulanan->count() >= $totalBulan;
+                        $subYears = $subKegiatan->getCoveredYears((string) $kegiatan->tahun_kegiatan);
+                        $subSearchText = mb_strtolower(trim($subKegiatan->nama_sub_kegiatan));
                     @endphp
 
-                    <tr class="hover:bg-gray-50 dark:hover:bg-gray-800 {{ $isCkpKetuaTim ? 'bg-green-100/50 hover:bg-green-100/80 dark:bg-green-900/50 hover:dark:bg-green-900/80' : '' }}">
+                    <tr
+                        data-years='@json($subYears)'
+                        data-search="{{ $subSearchText }}"
+                        class="sub-kegiatan-row hover:bg-gray-50 dark:hover:bg-gray-800 {{ $isCkpKetuaTim ? 'bg-green-100/50 hover:bg-green-100/80 dark:bg-green-900/50 hover:dark:bg-green-900/80' : '' }}">
                         {{-- Nomor --}}
-                        <td class="pl-6 py-4 text-sm font-medium text-gray-900 dark:text-gray-300 text-center align-top">
+                        <td class="sub-kegiatan-index pl-6 py-4 text-sm font-medium text-gray-900 dark:text-gray-300 text-center align-top">
                             {{ $index + 1 }}
                         </td>
 
@@ -317,7 +322,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" class="px-6 py-12 text-center">
+                        <td colspan="{{ auth()->user()->active_role !== 'Anggota Tim' ? 7 : 6 }}" class="px-6 py-12 text-center">
                             <div class="flex flex-col items-center justify-center">
                                 <div class="w-16 h-16 mb-4 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
                                     <svg class="w-8 h-8 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -335,6 +340,13 @@
                         </td>
                     </tr>
                 @endforelse
+                @if ($kegiatan->subKegiatans->isNotEmpty())
+                    <tr class="no-sub-kegiatan-filtered hidden">
+                        <td colspan="{{ auth()->user()->active_role !== 'Anggota Tim' ? 7 : 6 }}" class="px-6 py-8 text-center text-sm text-gray-500 dark:text-gray-400">
+                            Tidak ada sub kegiatan yang sesuai dengan filter tahun atau pencarian.
+                        </td>
+                    </tr>
+                @endif
             </tbody>
         </table>
     </div>

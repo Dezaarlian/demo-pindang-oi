@@ -18,7 +18,7 @@
                         </div>
                         <div>
                             <h4 class="text-2xl font-bold text-gray-900 dark:text-white">Matriks Peran Hasil (MPH)</h4>
-                            <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ $title }} - Tahun <span id="mphTahunLabel">2026</span></p>
+                            <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ $title }} - Tahun <span id="mphTahunLabel">{{ date('Y') }}</span></p>
                         </div>
                     </div>
                 </div>
@@ -126,7 +126,7 @@
                 <div class="space-y-6">
                     <!-- Kegiatan 1 -->
                     @foreach ($kegiatans as $kegiatan)
-                        <div data-tahun="{{ $kegiatan?->tahun_kegiatan }}" class="mph-kegiatan-card overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                        <div data-tahun="{{ $kegiatan?->tahun_kegiatan }}" data-years='@json($kegiatan ? $kegiatan->getCoveredYears() : [])' class="mph-kegiatan-card overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
                             <!-- Header Kegiatan -->
                             <div class="border-b border-gray-200 bg-gradient-to-r from-gray-50 to-white px-6 py-5 dark:border-gray-700 dark:from-gray-800 dark:to-gray-900">
                                 <div class="flex items-center justify-between">
@@ -148,7 +148,7 @@
                             <!-- Daftar Sub Kegiatan -->
                             <div class="divide-y divide-gray-100 dark:divide-gray-700">
                                 @foreach ($kegiatan->subKegiatans as $subKegiatan)
-                                    <div class="px-6 py-5">
+                                    <div data-years='@json($subKegiatan->getCoveredYears((string) $kegiatan->tahun_kegiatan))' class="mph-sub-kegiatan-item px-6 py-5">
 
                                         <!-- HEADER SUB KEGIATAN -->
                                         <div class="mb-4 flex items-center justify-between">
@@ -305,9 +305,27 @@
             let visibleCount = 0;
 
             cards.forEach(card => {
-                if (card.getAttribute('data-tahun') === selectedYear) {
+                let cardYears = [];
+                try {
+                    cardYears = JSON.parse(card.getAttribute('data-years') || '[]');
+                } catch (e) {
+                    const fallbackYear = card.getAttribute('data-tahun');
+                    cardYears = fallbackYear ? [fallbackYear] : [];
+                }
+
+                if (cardYears.includes(selectedYear)) {
                     card.classList.remove('hidden');
                     visibleCount++;
+
+                    card.querySelectorAll('.mph-sub-kegiatan-item').forEach(subEl => {
+                        let subYears = [];
+                        try {
+                            subYears = JSON.parse(subEl.getAttribute('data-years') || '[]');
+                        } catch (e) {
+                            subYears = [];
+                        }
+                        subEl.classList.toggle('hidden', !subYears.includes(selectedYear));
+                    });
                 } else {
                     card.classList.add('hidden');
                 }
