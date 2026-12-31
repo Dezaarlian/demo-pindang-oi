@@ -296,6 +296,19 @@ class PegawaiRoleController extends Controller
         $user = $request->user();
         abort_if(! $user, 401);
 
+        if (\App\Services\DemoModeService::isEnabled()) {
+            abort_unless(config('demo.allow_role_switch', true), 403);
+            abort_unless(in_array($role, \App\Services\DemoModeService::availableRoles(), true), 403);
+
+            $demoUser = \App\Services\DemoModeService::switchRole($request, $role);
+            if (! $demoUser) {
+                return redirect()->route('dashboard')->with('error', 'Akun demo tidak tersedia.');
+            }
+
+            return redirect(\App\Services\DemoModeService::resolvePostSwitchUrl($request, $demoUser))
+                ->with('success', "Beralih ke tampilan role {$role} (Mode Demo).");
+        }
+
         $contextualRoles = ['Anggota Tim'];
 
         if (! in_array($role, $contextualRoles)) {
@@ -306,134 +319,7 @@ class PegawaiRoleController extends Controller
             'active_role' => $role
         ]);
 
-        // Cek halaman sebelumnya (previous URL)
-        $previousUrl = url()->previous();
-
-        // Pastikan URL sebelumnya berasal dari domain/host aplikasi ini
-        $refererHost = parse_url($previousUrl, PHP_URL_HOST);
-        $currentHost = parse_url(config('app.url'), PHP_URL_HOST) ?? $request->getHost();
-
-        if ($refererHost === $currentHost && $previousUrl !== $request->url()) {
-            try {
-                // Buat request tiruan untuk memeriksa apakah halaman sebelumnya masih bisa diakses
-                $subRequest = Request::create($previousUrl, 'GET');
-                
-                // Gunakan resolver user dengan role yang baru di-update
-                $subRequest->setUserResolver(fn() => $user);
-
-                // Coba cocokkan rute untuk URL tersebut
-                $route = app('router')->getRoutes()->match($subRequest);
-
-                // Bind parameters and substitute bindings to resolve model instances (safe, no session side-effects)
-                $route->bind($subRequest);
-                $subRequest->setRouteResolver(fn() => $route);
-                app(\Illuminate\Routing\Middleware\SubstituteBindings::class)->handle($subRequest, function ($req) {
-                    return $req;
-                });
-                $routeParams = $route->parameters();
-
-                // Dapatkan middleware rute tersebut
-                $middlewares = app('router')->gatherRouteMiddleware($route);
-
-                // Cek otorisasi berdasarkan gate/policy di middleware 'can:...'
-                $isAuthorized = true;
-                foreach ($middlewares as $mw) {
-                    if (str_starts_with($mw, 'can:')) {
-                        $ability = substr($mw, 4);
-                        $parts = explode(',', $ability);
-                        $abilityName = $parts[0];
-                        $parameters = array_slice($parts, 1);
-
-                        $resolvedParams = [];
-                        foreach ($parameters as $param) {
-                            if (isset($routeParams[$param])) {
-                                $resolvedParams[] = $routeParams[$param];
-                            } else {
-                                if (class_exists($param)) {
-                                    $resolvedParams[] = $param;
-                                } else {
-                                    $resolvedParams[] = $param;
-                                }
-                            }
-                        }
-
-                        if (\Illuminate\Support\Facades\Gate::forUser($user)->denies($abilityName, $resolvedParams)) {
-                            $isAuthorized = false;
-                            break;
-                        }
-                    }
-                }
-
-                // Cek otorisasi Policy tingkat Controller secara in-memory
-                if ($isAuthorized) {
-                    $actionName = $route->getActionName();
-                    if ($actionName && strpos($actionName, '@') !== false) {
-                        [$controllerClass, $method] = explode('@', $actionName);
-                        
-                        $abilityMap = [
-                            'index' => 'viewAny',
-                            'show' => 'view',
-                            'create' => 'create',
-                            'store' => 'create',
-                            'edit' => 'update',
-                            'update' => 'update',
-                            'destroy' => 'delete',
-                            'delete' => 'delete',
-                        ];
-                        
-                        if (isset($abilityMap[$method])) {
-                            $abilityName = $abilityMap[$method];
-                            
-                            $modelInstance = null;
-                            foreach ($routeParams as $param) {
-                                if (is_object($param)) {
-                                    $modelInstance = $param;
-                                    break;
-                                }
-                            }
-                            
-                            $modelClass = null;
-                            if (!$modelInstance) {
-                                $controllerBaseName = class_basename($controllerClass);
-                                $modelName = str_replace('Controller', '', $controllerBaseName);
-                                $guessedClass = 'App\\Models\\' . $modelName;
-                                if (class_exists($guessedClass)) {
-                                    $modelClass = $guessedClass;
-                                }
-                            }
-                            
-                            $hasPolicy = false;
-                            if ($modelInstance) {
-                                $hasPolicy = !is_null(\Illuminate\Support\Facades\Gate::getPolicyFor(get_class($modelInstance)));
-                            } elseif ($modelClass) {
-                                $hasPolicy = !is_null(\Illuminate\Support\Facades\Gate::getPolicyFor($modelClass));
-                            }
-
-                            if ($hasPolicy) {
-                                if ($modelInstance) {
-                                    if (\Illuminate\Support\Facades\Gate::forUser($user)->denies($abilityName, $modelInstance)) {
-                                        $isAuthorized = false;
-                                    }
-                                } elseif ($modelClass) {
-                                    if (\Illuminate\Support\Facades\Gate::forUser($user)->denies($abilityName, $modelClass)) {
-                                        $isAuthorized = false;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if ($isAuthorized) {
-                    return redirect($previousUrl)->with('success', 'Berhasil switching role');
-                }
-            } catch (\Exception $e) {
-                // Jika terjadi exception (route matching fail dll), diredirect ke dashboard
-            }
-        }
-
-        return redirect()
-            ->route('dashboard')
+        return redirect(\App\Services\DemoModeService::resolvePostSwitchUrl($request, $user))
             ->with('success', 'Berhasil switching role');
     }
 }

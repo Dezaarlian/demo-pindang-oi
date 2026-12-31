@@ -61,6 +61,38 @@
                             </div>
                         @endif
 
+                        @if (session('error'))
+                            <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800">
+                                {{ session('error') }}
+                            </div>
+                        @endif
+
+                        @if (\App\Services\DemoModeService::isEnabled())
+                            <div class="mt-5 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-left">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-[#0968ff] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white">
+                                        Mode Demo • Read-Only
+                                    </span>
+                                    <span class="text-[11px] font-semibold text-gray-600">Tanpa Password</span>
+                                </div>
+                                <p class="mt-2 text-xs leading-relaxed text-gray-700">
+                                    Jelajahi aplikasi Pindang OI untuk amati &amp; tiru. Seluruh data dapat dilihat, namun aksi CRUD dinonaktifkan.
+                                </p>
+                                <div class="mt-3 grid grid-cols-2 gap-2">
+                                    @foreach (\App\Services\DemoModeService::availableRoles() as $demoRole)
+                                        <form method="POST" action="{{ route('demo.enter') }}" data-demo-allow>
+                                            @csrf
+                                            <input type="hidden" name="role" value="{{ $demoRole }}">
+                                            <button type="submit"
+                                                class="flex h-10 w-full items-center justify-center rounded-xl border border-blue-200 bg-white px-3 text-xs font-bold text-[#0968ff] shadow-sm transition hover:border-[#0968ff] hover:bg-[#0968ff] hover:text-white cursor-pointer">
+                                                Masuk: {{ $demoRole }}
+                                            </button>
+                                        </form>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
+
                         <form method="POST" action="{{ route('login') }}" class="mt-5 sm:mt-6"
                             x-data="rememberLoginForm(@js(old('username', '')))"
                             x-init="init()"

@@ -22,9 +22,16 @@ use App\Http\Controllers\JenisKegiatanController;
 use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PushSubscriptionController;
+use App\Http\Controllers\DemoController;
 use App\Http\Controllers\PanduanPenggunaController;
 use App\Http\Controllers\PanduanDeveloperController;
 use Illuminate\Support\Facades\Auth;
+
+// ROUTE MODE DEMO (READ-ONLY)
+Route::post('/demo/enter', [DemoController::class, 'enter'])->name('demo.enter');
+Route::post('/demo/switch-role/{role}', [DemoController::class, 'switchRole'])
+    ->middleware(['auth', 'active.pegawai'])
+    ->name('demo.switch-role');
 
 // ROUTE DASHBOARD VISUALISASI DATA
 

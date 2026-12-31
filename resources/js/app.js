@@ -2,9 +2,12 @@ import './bootstrap';
 import Alpine from 'alpinejs';
 import SweetAlertHelper from './helpers/sweetalert';
 import { initPushNotifications } from './push-notifications';
+import { initDemoMode } from './demo-mode';
 
 // Attach to window object
 window.Swal = SweetAlertHelper;
+
+initDemoMode();
 
 window.Alpine = Alpine;
 window.loadFlatpickr = (() => {
@@ -31,7 +34,11 @@ Alpine.start();
 
 // Initialize components on DOM ready
 document.addEventListener('DOMContentLoaded', () => {
-    const initPush = () => initPushNotifications();
+    const initPush = () => {
+        if (!window.__DEMO_MODE__) {
+            initPushNotifications();
+        }
+    };
 
     if ('requestIdleCallback' in window) {
         window.requestIdleCallback(initPush, { timeout: 2500 });

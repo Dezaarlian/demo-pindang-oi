@@ -296,6 +296,11 @@
         </ul>
 
         <div x-show="activeTab === 'settings'" class="custom-scrollbar min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden" style="display: none;">
+            @if (\App\Services\DemoModeService::isEnabled())
+                <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-800 dark:border-amber-500/30 dark:bg-amber-900/20 dark:text-amber-200">
+                    Pengaturan Web Push &amp; Pengingat To Do List dinonaktifkan pada Mode Demo (Read-Only).
+                </div>
+            @else
             <div class="rounded-xl border border-gray-100 bg-gray-50 p-3 dark:border-gray-800 dark:bg-white/[0.03]">
                 <div class="flex items-center justify-between gap-3">
                     <div>
@@ -347,6 +352,7 @@
                     Tes pengingat To Do List
                 </button>
             </div>
+            @endif
         </div>
     </div>
 </div>

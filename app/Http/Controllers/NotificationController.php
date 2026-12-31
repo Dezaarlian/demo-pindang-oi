@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\DemoModeService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,7 +16,9 @@ class NotificationController extends Controller
             ->whereKey($notification)
             ->firstOrFail();
 
-        $notification->markAsRead();
+        if (! DemoModeService::isWriteBlocked()) {
+            $notification->markAsRead();
+        }
 
         $targetUrl = $notification->data['url'] ?? route('dashboard');
 

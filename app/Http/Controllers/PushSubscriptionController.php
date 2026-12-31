@@ -93,7 +93,8 @@ class PushSubscriptionController extends Controller
 
     public function todoReminderPreference(Request $request): JsonResponse
     {
-        if (is_null($request->user()->todo_reminder_enabled)
+        if (! \App\Services\DemoModeService::isWriteBlocked()
+            && is_null($request->user()->todo_reminder_enabled)
             && $request->user()->pushSubscriptions()->exists()) {
             $request->user()->update(['todo_reminder_enabled' => true]);
         }

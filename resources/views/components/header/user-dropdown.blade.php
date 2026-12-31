@@ -64,20 +64,30 @@
                     <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">
                         {{ Auth::user()->email }}
                     </p>
+                    @if (\App\Services\DemoModeService::isEnabled())
+                        <span class="mt-1 inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
+                            Mode Demo • Read-Only
+                        </span>
+                    @endif
                 </div>
             </div>
         </div>
 
         @php
             $user = Auth::user();
-            $roles = $user->roles->pluck('nama_role')->toArray();
-            $isAnggotaTim = $user->penugasanSebagaiAnggota()->exists();
+            $isDemoMode = \App\Services\DemoModeService::isEnabled();
+            if ($isDemoMode) {
+                $roles = \App\Services\DemoModeService::availableRoles();
+            } else {
+                $roles = $user->roles->pluck('nama_role')->toArray();
+                $isAnggotaTim = $user->penugasanSebagaiAnggota()->exists();
 
-            if ($isAnggotaTim) {
-                $roles[] = 'Anggota Tim';
+                if ($isAnggotaTim) {
+                    $roles[] = 'Anggota Tim';
+                }
+
+                $roles = array_values(array_unique($roles));
             }
-
-            $roles = array_values(array_unique($roles));
             $activeRole = $user->active_role ?? null;
             $hasRole = !empty($roles);
         @endphp
@@ -89,7 +99,7 @@
                     @if(!$hasRole)
                         STATUS ROLE
                     @elseif(count($roles) > 1)
-                        SWITCH ROLE
+                        {{ $isDemoMode ? 'PREVIEW ROLE DEMO' : 'SWITCH ROLE' }}
                     @else
                         ROLE AKTIF
                     @endif
@@ -106,7 +116,7 @@
                 <!-- Multi role -->
                 <div class="space-y-2">
                     @foreach($roles as $role)
-                        <form method="POST" action="{{ route('pegawai-role.switchRolePegawai', $role) }}">
+                        <form method="POST" action="{{ $isDemoMode ? route('demo.switch-role', $role) : route('pegawai-role.switchRolePegawai', $role) }}" @if($isDemoMode) data-demo-allow @endif>
                             @csrf
                             <button
                                 type="submit"
@@ -156,7 +166,7 @@
 
         <!-- Logout -->
         <div class="px-2 py-2 border-t border-gray-100 dark:border-gray-700">
-            <form method="POST" action="{{ route('logout') }}" class="w-full">
+            <form method="POST" action="{{ route('logout') }}" class="w-full" data-demo-allow>
                 @csrf
                 <button
                     type="submit"
